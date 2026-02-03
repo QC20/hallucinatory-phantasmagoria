@@ -1,6 +1,25 @@
-/*********
- * made by Matthias Hurrle (@atzedent)
+/*
+ * *****~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*****
+ *
+ *   Created by Jonas Kjeldmand Jensen
+ *   February 2026
+ *
+ *   "Hallucinatory Phantasmagoria"
+ *
+ *   Client-side harness for a real-time WebGL2 generative shader.
+ *
+ *   Renderer  – compiles and drives the GLSL fragment shader each frame,
+ *               passing time, resolution, pointer, and cubemap uniforms.
+ *   Editor    – a live GLSL editor overlay with auto-indent, error
+ *               highlighting, and debounced hot-reload into the GPU.
+ *   Store     – persists shader source to localStorage so edits survive
+ *               page reloads.
+ *   PointerHandler – normalises mouse / touch input into the coordinate
+ *               space the shader expects and tracks multi-touch.
+ *
+ * *****~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*****
  */
+
 let editMode = false // set to false to hide the code editor on load
 let resolution = 1 // set 1 for full resolution or to .5 to start with half resolution on load
 let renderDelay = 1000 // delay in ms before rendering the shader after a change
@@ -65,16 +84,18 @@ const debounce = (fn, delay) => {
   }
 }
 const render = debounce(renderThis, renderDelay)
-function init() {
-  source = document.querySelector("script[type='x-shader/x-fragment']")
+async function init() {
+  // Load shader from file
+  const response = await fetch('src/shaders/fragment.glsl')
+  const shaderSource = await response.text()
 
-  document.title = "Deep Dive"
+  document.title = "Hallucinatory Phantasmagoria"
 
   renderer = new Renderer(canvas, dpr)
   pointers = new PointerHandler(canvas, dpr)
   store    = new Store(window.location)
   editor   = new Editor(codeEditor, error, indicator)
-  editor.text = source.textContent
+  editor.text = shaderSource
   renderer.setup()
   renderer.init()
 
@@ -90,8 +111,8 @@ function init() {
 
   resize()
 
-  if (renderer.test(source.textContent) === null) {
-    renderer.updateShader(source.textContent)
+  if (renderer.test(shaderSource) === null) {
+    renderer.updateShader(shaderSource)
   }
   loop(0)
   window.onresize = resize
