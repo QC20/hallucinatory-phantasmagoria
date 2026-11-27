@@ -16,9 +16,9 @@
     saturated, dreamlike forms that ripple and breathe across the screen.
 
     The piece fills the full browser viewport and is designed to be viewed
-    full-screen. An optional live GLSL editor (toggle with Ctrl+L or the
+    full-screen. An optional live GLSL editor (toggle with Ctrl+L, E, or the
     controls in the top-right corner) lets you inspect and modify the
-    shader source in real time.
+    shader source in real time. Press ? for every shortcut.
 
   *****~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*****
 -->
@@ -26,22 +26,86 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A real-time WebGL2 generative shader with a live GLSL editor.">
+  <meta name="theme-color" content="#000000">
   <title>Hallucinatory Phantasmagoria</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="src/styles/style.css">
 </head>
 <body>
-  <canvas id="canvas"></canvas>
-  <textarea id="codeEditor" class="editor" spellcheck="false" autocorrect="off" autocapitalize="off" translate="no" oninput="render()"></textarea>
-  <pre id="error"></pre>
+  <canvas id="canvas" role="img" aria-label="Generative shader artwork"></canvas>
+  <textarea id="codeEditor" class="editor" spellcheck="false" autocorrect="off" autocapitalize="off" translate="no" aria-label="GLSL fragment shader source"></textarea>
+  <pre id="error" role="status"></pre>
   <div id="indicator"></div>
   <div id="controls">
-    <div class="controls">
-      <input id="btnToggleView" class="icon" type="checkbox" name="toggleView" onclick="toggleView()">
-      <input id="btnToggleResolution" class="icon" type="checkbox" name="toggleResolution" onchange="toggleResolution()">
-      <input id="btnReset" class="icon" type="checkbox" name="reset" onclick="reset()">
+    <div class="controls" role="toolbar" aria-label="Controls">
+      <button id="btnToggleView" type="button" aria-pressed="false" aria-label="Shader editor" title="Show or hide the shader editor (E, Ctrl+L)"></button>
+      <button id="btnToggleResolution" type="button" aria-pressed="false" aria-label="Half resolution" title="Render resolution"></button>
+      <button id="btnReset" type="button" aria-label="Reset to the original shader" title="Reset to the original shader and restart time"></button>
+      <button id="btnPause" type="button" aria-pressed="false" aria-label="Pause" title="Pause / resume (Space)"></button>
+      <button id="btnScreenshot" type="button" aria-label="Save screenshot" title="Save a PNG screenshot (S)"></button>
+      <button id="btnRecord" type="button" aria-pressed="false" aria-label="Record video" title="Record a WebM video (R)"></button>
+      <button id="btnMic" type="button" aria-pressed="false" aria-label="Microphone input" title="Audio-reactive input from the microphone (M)"></button>
+      <button id="btnShare" type="button" aria-label="Copy share link" title="Copy a link that contains this shader (C)"></button>
+      <button id="btnFullscreen" type="button" aria-pressed="false" aria-label="Fullscreen" title="Fullscreen (F)"></button>
+      <button id="btnHelp" type="button" aria-label="Help and shortcuts" title="Shortcuts and uniforms (?)"></button>
     </div>
   </div>
 
+  <div id="stats" class="hidden" aria-hidden="true"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="help" aria-labelledby="helpTitle">
+    <form method="dialog">
+      <button class="close" aria-label="Close help">✕</button>
+    </form>
+    <h2 id="helpTitle">Hallucinatory Phantasmagoria</h2>
+    <div class="columns">
+      <section>
+        <h3>Keys</h3>
+        <dl>
+          <dt><kbd>Space</kbd></dt><dd>pause / resume</dd>
+          <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>seek 1 s (<kbd>Shift</kbd> 5 s)</dd>
+          <dt><kbd>Home</kbd></dt><dd>restart time</dd>
+          <dt><kbd>E</kbd> or <kbd>Ctrl</kbd>+<kbd>L</kbd></dt><dd>show / hide editor</dd>
+          <dt><kbd>F</kbd></dt><dd>fullscreen</dd>
+          <dt><kbd>S</kbd></dt><dd>save PNG screenshot</dd>
+          <dt><kbd>R</kbd></dt><dd>start / stop WebM recording</dd>
+          <dt><kbd>M</kbd></dt><dd>microphone on / off</dd>
+          <dt><kbd>C</kbd></dt><dd>copy share link</dd>
+          <dt><kbd>I</kbd></dt><dd>stats overlay</dd>
+          <dt><kbd>?</kbd></dt><dd>this help</dd>
+        </dl>
+        <h3>In the editor</h3>
+        <dl>
+          <dt><kbd>Ctrl</kbd>+<kbd>Enter</kbd></dt><dd>compile now</dd>
+          <dt><kbd>Alt</kbd>+<kbd>↑</kbd> <kbd>↓</kbd></dt><dd>nudge the number under the cursor (<kbd>Shift</kbd> ×10)</dd>
+          <dt><kbd>Ctrl</kbd>+<kbd>S</kbd></dt><dd>save as .glsl</dd>
+          <dt><kbd>Esc</kbd></dt><dd>close editor</dd>
+          <dt>drop a file</dt><dd>load a .glsl / .frag</dd>
+        </dl>
+      </section>
+      <section>
+        <h3>Uniforms</h3>
+        <dl class="uniforms">
+          <dt>time</dt><dd>seconds on the animation clock</dd>
+          <dt>resolution</dt><dd>canvas size in pixels</dd>
+          <dt>timeDelta, frame</dt><dd>last frame time, frame counter</dd>
+          <dt>date</dt><dd>year, month, day, seconds today</dd>
+          <dt>touch, pointers[ ], pointerCount, move</dt><dd>pointer input</dd>
+          <dt>audio</dt><dd>sampler2D 512×2, row 0 spectrum, row 1 waveform</dd>
+          <dt>audioLevels</dt><dd>vec3 low / mid / high, 0..1</dd>
+          <dt>backbuffer</dt><dd>sampler2D, the previous frame (feedback)</dd>
+        </dl>
+        <p>A shader written as <code>mainImage()</code> with no <code>#version</code> runs as a Shadertoy shader: <code>iTime</code>, <code>iResolution</code>, <code>iMouse</code>, <code>iFrame</code>, <code>iDate</code>, <code>iChannel0</code> (audio) and <code>iChannel1</code> (previous frame) are provided.</p>
+      </section>
+    </div>
+  </dialog>
+
+  <noscript><p class="fatal">This experience needs JavaScript and WebGL2.</p></noscript>
+
+  <script src="src/javascript/share.js"></script>
+  <script src="src/javascript/media.js"></script>
   <script src="src/javascript/script.js"></script>
 </body>
 </html>

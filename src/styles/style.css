@@ -200,44 +200,257 @@ canvas {
   background: #111 !important;
 }
 
-input {
+/* `all: unset` below would otherwise beat the UA's [hidden] rule */
+[hidden] {
+  display: none !important;
+}
+
+.controls button {
   all: unset;
   opacity: .2;
   filter: saturate(0) invert(1);
   cursor: pointer;
   transition: opacity 200ms ease-in-out;
-  padding: .25em .5em;
-}
-
-input:hover {
-  opacity: 1;
-}
-
-.icon {
+  padding: .25em .4em;
+  min-width: 1.25em;
   text-align: center;
   line-height: 1;
 }
 
-#btnToggleView {
-  width: 1.25em;
+.controls button[aria-pressed='true'] {
+  opacity: .8;
 }
 
-#btnToggleView::after {
-  content: '👁';
+.controls button:hover,
+.controls button:focus-visible {
+  opacity: 1;
 }
 
-#btnToggleView:checked::after {
-  content: '✏️';
+.controls button:focus-visible {
+  outline: 2px solid #000; /* inverted by the filter, so it reads as white */
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
-#btnToggleResolution::after {
-  content: '1️⃣';
+/* Icons. Toggles show what a click will do, so each pair mirrors the other state. */
+#btnToggleView::after { content: '✏️'; }
+#btnToggleView[aria-pressed='true']::after { content: '👁'; }
+#btnToggleResolution::after { content: '1️⃣'; }
+#btnToggleResolution[aria-pressed='true']::after { content: '2️⃣'; }
+#btnReset::after { content: '⏮️'; }
+#btnPause::after { content: '⏸️'; }
+#btnPause[aria-pressed='true']::after { content: '▶️'; }
+#btnScreenshot::after { content: '📷'; }
+#btnRecord::after { content: '⏺️'; }
+#btnRecord[aria-pressed='true']::after { content: '⏹️'; }
+#btnRecord[aria-pressed='true'] { animation: blink 1s steps(2, start) infinite; }
+#btnMic::after { content: '🎤'; }
+#btnShare::after { content: '🔗'; }
+#btnFullscreen::after { content: '⛶'; }
+#btnFullscreen[aria-pressed='true']::after { content: '🗗'; }
+/* plain text, not an emoji: the greyscale/invert filter would make the emoji vanish */
+#btnHelp::after { content: '?'; font-weight: 700; font-size: 1.05em; }
+
+@keyframes blink {
+  to { opacity: .35; }
 }
 
-#btnToggleResolution:checked::after {
-  content: '2️⃣';
+/* ── controls fade away when idle, so the piece can be watched uninterrupted ── */
+#controls {
+  max-width: calc(100vw - 2em);
+  transition: opacity 400ms ease-in-out;
 }
 
-#btnReset::after {
-  content: '⏮️';
+body.idle #controls {
+  opacity: 0;
+  pointer-events: none;
+}
+
+body.idle canvas {
+  cursor: none;
+}
+
+.controls {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .5em 1em;
+}
+
+/* ── stats, toast ── */
+#stats,
+#toast {
+  position: fixed;
+  z-index: 20;
+  pointer-events: none;
+  font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: #dfe;
+  background: #000c;
+  border-radius: 4px;
+}
+
+#stats {
+  right: 1em;
+  bottom: 1em;
+  padding: .4em .7em;
+  white-space: pre;
+}
+
+#toast {
+  left: 50%;
+  bottom: 2.5em;
+  max-width: min(36em, calc(100vw - 2em));
+  padding: .6em 1em;
+  font-size: 13px;
+  transform: translate(-50%, .75em);
+  opacity: 0;
+  transition: opacity 250ms ease, transform 250ms ease;
+}
+
+#toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ── drag & drop ── */
+body.dragging::after {
+  content: 'Drop a .glsl / .frag file to load it';
+  position: fixed;
+  inset: 1em;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  border: 2px dashed #aef;
+  border-radius: 8px;
+  background: #000d;
+  color: #aef;
+  font-size: 1.25rem;
+  pointer-events: none;
+}
+
+/* ── help ── */
+dialog {
+  width: min(52rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid #fff4;
+  border-radius: 8px;
+  background: #111;
+  color: #eee;
+}
+
+dialog::backdrop {
+  background: #000a;
+  backdrop-filter: blur(4px);
+}
+
+dialog h2 {
+  margin: 0 0 .75rem;
+  font-weight: 500;
+}
+
+dialog h3 {
+  margin: 1rem 0 .4rem;
+  font-size: .8rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #aef;
+}
+
+dialog .columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 0 2rem;
+}
+
+dialog dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: .3rem 1rem;
+  margin: 0;
+  font-size: .9rem;
+}
+
+dialog dd {
+  margin: 0;
+  color: #bbb;
+}
+
+/* uniform names can be long, so stack the description under the name */
+dialog dl.uniforms {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+
+dialog dl.uniforms dt {
+  margin-top: .55rem;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  color: #cfe;
+  overflow-wrap: anywhere;
+}
+
+dialog dl.uniforms dt:first-child {
+  margin-top: 0;
+}
+
+dialog p {
+  color: #bbb;
+  font-size: .85rem;
+  line-height: 1.5;
+}
+
+dialog code,
+kbd {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: .85em;
+}
+
+kbd {
+  padding: .05em .4em;
+  border: 1px solid #fff5;
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: #222;
+}
+
+dialog .close {
+  position: absolute;
+  top: .75rem;
+  right: .9rem;
+  appearance: none;
+  border: 0;
+  background: none;
+  color: #aaa;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+/* ── small screens ── */
+@media (max-width: 640px) {
+  #controls {
+    left: .5em;
+    right: .5em;
+    top: .5em;
+    display: flex;
+    justify-content: center;
+    max-width: none;
+  }
+
+  #toast {
+    bottom: 6.5em; /* clear of the stats overlay */
+  }
+}
+
+.fatal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 2rem;
+  background: #000;
+  color: #fff;
+  text-align: center;
 }
