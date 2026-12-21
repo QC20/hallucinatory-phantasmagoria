@@ -1,0 +1,30 @@
+name: Bug report
+description: Something looks wrong, runs slowly, or does not work.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what did you see instead? A screenshot helps.
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: A link to the moment
+      description: Press C in the app to copy a link to the exact dream and moment, and paste it here. It makes most visual bugs reproducible.
+      placeholder: https://…/#d=823a812d&t=395.0
+  - type: input
+    id: browser
+    attributes:
+      label: Browser, operating system and GPU
+      placeholder: Safari 17 on an iPhone 13
+    validations:
+      required: true
+  - type: textarea
+    id: console
+    attributes:
+      label: Console output
+      description: Anything printed in the browser's developer console.
+      render: text

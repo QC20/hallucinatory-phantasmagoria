@@ -8,12 +8,11 @@
     "Hallucinatory Phantasmagoria"
 
     A real-time generative shader experience rendered entirely on the GPU
-    via WebGL2. The fragment shader constructs an infinite, looping
-    abstract landscape by mapping screen-space coordinates into a
-    logarithmic-polar domain, then folding, distorting, and recolouring
-    the result with time-driven transformations. Colour is derived from
-    procedural hue functions and luminance-based tone mapping, producing
-    saturated, dreamlike forms that ripple and breathe across the screen.
+    via WebGL2. The fragment shader constructs an infinite abstract tunnel by
+    mapping screen-space coordinates into a logarithmic-polar domain, then
+    folding, distorting and recolouring it. A seeded "director" steers the
+    shader through an endless score of shapes, spirals and palettes, so every
+    visit is a new dream and no dream repeats.
 
     The piece fills the full browser viewport and is designed to be viewed
     full-screen. An optional live GLSL editor (toggle with Ctrl+L, E, or the
@@ -25,54 +24,178 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="A real-time WebGL2 generative shader with a live GLSL editor.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Hallucinatory Phantasmagoria: an endless, never-repeating generative dream</title>
+  <meta name="description" content="A real-time WebGL2 shader that dreams a different tunnel of light every visit and never repeats. Share a moment, edit the GLSL live, record it, or let it listen to your microphone.">
+  <meta name="author" content="Jonas Kjeldmand Jensen">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#000000">
-  <title>Hallucinatory Phantasmagoria</title>
-  <link rel="icon" href="data:,">
+  <meta name="application-name" content="Phantasmagoria">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Phantasmagoria">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="referrer" content="no-referrer">
+  <!-- Keep this identical to the `Content-Security-Policy` in _headers and vercel.json (npm run check verifies it). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self' blob:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+
+  <link rel="canonical" href="https://qc20.github.io/hallucinatory-phantasmagoria/">
+  <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Hallucinatory Phantasmagoria">
+  <meta property="og:title" content="Hallucinatory Phantasmagoria">
+  <meta property="og:description" content="An endless generative dream that never repeats. Every visit is a new tunnel of light.">
+  <meta property="og:url" content="https://qc20.github.io/hallucinatory-phantasmagoria/">
+  <meta property="og:image" content="https://qc20.github.io/hallucinatory-phantasmagoria/assets/og-image.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A glowing, spiralling tunnel of iridescent tiles rendered by the shader.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Hallucinatory Phantasmagoria">
+  <meta name="twitter:description" content="An endless generative dream that never repeats. Every visit is a new tunnel of light.">
+  <meta name="twitter:image" content="https://qc20.github.io/hallucinatory-phantasmagoria/assets/og-image.jpg">
+  <meta name="twitter:image:alt" content="A glowing, spiralling tunnel of iridescent tiles rendered by the shader.">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Hallucinatory Phantasmagoria",
+    "alternateName": "Phantasmagoria",
+    "url": "https://qc20.github.io/hallucinatory-phantasmagoria/",
+    "description": "A real-time WebGL2 shader that dreams a different, never-repeating tunnel of light every visit, with a live GLSL editor, share links, screenshots, video capture and microphone reactivity.",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Any modern browser with WebGL2",
+    "browserRequirements": "Requires JavaScript and WebGL2",
+    "image": "https://qc20.github.io/hallucinatory-phantasmagoria/assets/og-image.jpg",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "license": "https://opensource.org/licenses/MIT",
+    "author": { "@type": "Person", "name": "Jonas Kjeldmand Jensen" },
+    "codeRepository": "https://github.com/QC20/hallucinatory-phantasmagoria"
+  }
+  </script>
+
+  <link rel="preload" href="src/shaders/fragment.glsl" as="fetch" crossorigin="anonymous">
+  <link rel="modulepreload" href="src/javascript/script.js">
   <link rel="stylesheet" href="src/styles/style.css">
 </head>
 <body>
-  <canvas id="canvas" role="img" aria-label="Generative shader artwork"></canvas>
+  <!-- Icon sprite. Referenced with <use>, drawn in currentColor so the toolbar can restyle them. -->
+  <svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-dream" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="15" r="1.1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-calm" viewBox="0 0 24 24"><path d="M20 14.6A8 8 0 0 1 9.4 4a8 8 0 1 0 10.6 10.6z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7.5 5v14l11-7z"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.4"/></symbol>
+    <symbol id="i-record" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.7 2.2c-.9.5-1.3 1.1-1.3 2M12 17.3v.1"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="M8.5 7 3.5 12l5 5M15.5 7l5 5-5 5"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 4v4.5H9"/></symbol>
+  </svg>
+
+  <canvas id="canvas" role="img" aria-label="Generative shader artwork: an endless tunnel of glowing, iridescent tiles"></canvas>
   <textarea id="codeEditor" class="editor" spellcheck="false" autocorrect="off" autocapitalize="off" translate="no" aria-label="GLSL fragment shader source"></textarea>
   <pre id="error" role="status"></pre>
   <div id="indicator"></div>
+
   <div id="controls">
     <div class="controls" role="toolbar" aria-label="Controls">
-      <button id="btnToggleView" type="button" aria-pressed="false" aria-label="Shader editor" title="Show or hide the shader editor (E, Ctrl+L)"></button>
-      <button id="btnToggleResolution" type="button" aria-pressed="false" aria-label="Half resolution" title="Render resolution"></button>
-      <button id="btnReset" type="button" aria-label="Reset to the original shader" title="Reset to the original shader and restart time"></button>
-      <button id="btnPause" type="button" aria-pressed="false" aria-label="Pause" title="Pause / resume (Space)"></button>
-      <button id="btnScreenshot" type="button" aria-label="Save screenshot" title="Save a PNG screenshot (S)"></button>
-      <button id="btnRecord" type="button" aria-pressed="false" aria-label="Record video" title="Record a WebM video (R)"></button>
-      <button id="btnMic" type="button" aria-pressed="false" aria-label="Microphone input" title="Audio-reactive input from the microphone (M)"></button>
-      <button id="btnShare" type="button" aria-label="Copy share link" title="Copy a link that contains this shader (C)"></button>
-      <button id="btnFullscreen" type="button" aria-pressed="false" aria-label="Fullscreen" title="Fullscreen (F)"></button>
-      <button id="btnHelp" type="button" aria-label="Help and shortcuts" title="Shortcuts and uniforms (?)"></button>
+      <button id="btnNewDream" type="button" aria-label="New dream" title="Dream a new dream (N)">
+        <svg class="ic"><use href="#i-dream"/></svg>
+      </button>
+      <button id="btnCalm" type="button" aria-pressed="false" aria-label="Calm mode" title="Calm mode: slows everything down (Z)">
+        <svg class="ic"><use href="#i-calm"/></svg>
+      </button>
+      <span class="sep" role="separator" aria-orientation="vertical"></span>
+      <button id="btnPause" type="button" aria-pressed="false" aria-label="Pause" title="Pause / resume (Space)">
+        <svg class="ic ic-off"><use href="#i-pause"/></svg><svg class="ic ic-on"><use href="#i-play"/></svg>
+      </button>
+      <button id="btnScreenshot" type="button" aria-label="Save screenshot" title="Save a PNG screenshot (S)">
+        <svg class="ic"><use href="#i-camera"/></svg>
+      </button>
+      <button id="btnRecord" type="button" aria-pressed="false" aria-label="Record video" title="Record a WebM video (R)">
+        <svg class="ic ic-off"><use href="#i-record"/></svg><svg class="ic ic-on"><use href="#i-stop"/></svg>
+      </button>
+      <button id="btnMic" type="button" aria-pressed="false" aria-label="Microphone input" title="Let the dream listen to your microphone (M)">
+        <svg class="ic"><use href="#i-mic"/></svg>
+      </button>
+      <button id="btnShare" type="button" aria-label="Copy share link" title="Copy a link to this exact moment (C)">
+        <svg class="ic"><use href="#i-link"/></svg>
+      </button>
+      <span class="sep" role="separator" aria-orientation="vertical"></span>
+      <button id="btnToggleResolution" type="button" class="text" aria-label="Render quality" title="Render quality (Q)">
+        <span class="label">Auto</span>
+      </button>
+      <button id="btnToggleView" type="button" aria-pressed="false" aria-label="Shader editor" title="Show or hide the shader editor (E, Ctrl+L)">
+        <svg class="ic ic-off"><use href="#i-code"/></svg><svg class="ic ic-on"><use href="#i-eye"/></svg>
+      </button>
+      <button id="btnReset" type="button" class="editing-only" aria-label="Reset to the original shader" title="Reset to the original shader and restart time">
+        <svg class="ic"><use href="#i-reset"/></svg>
+      </button>
+      <button id="btnFullscreen" type="button" aria-pressed="false" aria-label="Fullscreen" title="Fullscreen (F)">
+        <svg class="ic ic-off"><use href="#i-expand"/></svg><svg class="ic ic-on"><use href="#i-shrink"/></svg>
+      </button>
+      <button id="btnHelp" type="button" aria-label="Help and shortcuts" title="Shortcuts, uniforms and about (?)">
+        <svg class="ic"><use href="#i-help"/></svg>
+      </button>
     </div>
   </div>
 
+  <p id="caption" aria-hidden="true"><span class="caption-title"></span><span class="caption-meta"></span></p>
   <div id="stats" class="hidden" aria-hidden="true"></div>
   <div id="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="intro" aria-labelledby="introTitle" aria-describedby="introText">
+    <div class="intro-card">
+      <p class="eyebrow">An endless dream</p>
+      <h1 id="introTitle">Hallucinatory<br>Phantasmagoria</h1>
+      <p id="introText" class="lede">A tunnel of light that is never the same twice. Every visit is a new dream, and it keeps changing for as long as you watch.</p>
+      <p class="notice"><strong>Photosensitivity notice.</strong> This piece has slowly pulsing light, shimmering patterns and continuous motion. If you are sensitive to flashing or moving images, choose Calm mode, which slows everything down.</p>
+      <div class="actions">
+        <button id="introEnter" type="button" class="primary" autofocus>Enter the dream</button>
+        <button id="introCalm" type="button">Calm mode</button>
+      </div>
+      <p class="fine">Press <kbd>?</kbd> at any time for the controls. No tracking, no cookies: it all runs on your device.</p>
+    </div>
+  </dialog>
 
   <dialog id="help" aria-labelledby="helpTitle">
     <form method="dialog">
       <button class="close" aria-label="Close help">✕</button>
     </form>
     <h2 id="helpTitle">Hallucinatory Phantasmagoria</h2>
+    <p class="blurb">Every dream is a seed. Open the same seed and you see the same dream; the link button (<kbd>C</kbd>) captures the exact moment you are looking at.</p>
     <div class="columns">
       <section>
         <h3>Keys</h3>
         <dl>
+          <dt><kbd>N</kbd></dt><dd>dream a new dream</dd>
+          <dt><kbd>Z</kbd></dt><dd>calm mode (slower, gentler)</dd>
           <dt><kbd>Space</kbd></dt><dd>pause / resume</dd>
           <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>seek 1 s (<kbd>Shift</kbd> 5 s)</dd>
-          <dt><kbd>Home</kbd></dt><dd>restart time</dd>
-          <dt><kbd>E</kbd> or <kbd>Ctrl</kbd>+<kbd>L</kbd></dt><dd>show / hide editor</dd>
+          <dt><kbd>Home</kbd></dt><dd>restart this dream</dd>
+          <dt><kbd>C</kbd></dt><dd>copy a link to this moment</dd>
+          <dt><kbd>T</kbd></dt><dd>titles on / off</dd>
+          <dt><kbd>Q</kbd></dt><dd>render quality: auto / full / half</dd>
           <dt><kbd>F</kbd></dt><dd>fullscreen</dd>
           <dt><kbd>S</kbd></dt><dd>save PNG screenshot</dd>
           <dt><kbd>R</kbd></dt><dd>start / stop WebM recording</dd>
           <dt><kbd>M</kbd></dt><dd>microphone on / off</dd>
-          <dt><kbd>C</kbd></dt><dd>copy share link</dd>
+          <dt><kbd>E</kbd> or <kbd>Ctrl</kbd>+<kbd>L</kbd></dt><dd>show / hide editor</dd>
           <dt><kbd>I</kbd></dt><dd>stats overlay</dd>
           <dt><kbd>?</kbd></dt><dd>this help</dd>
         </dl>
@@ -96,16 +219,26 @@
           <dt>audio</dt><dd>sampler2D 512×2, row 0 spectrum, row 1 waveform</dd>
           <dt>audioLevels</dt><dd>vec3 low / mid / high, 0..1</dd>
           <dt>backbuffer</dt><dd>sampler2D, the previous frame (feedback)</dd>
+          <dt>dreamFlow, dreamShape, dreamDetail, dreamLook</dt><dd>the director's never-repeating controls: roll, travel, colour, tile shape, glow, melt</dd>
+          <dt>dreamScene[2], dreamPalette[8], dreamBlend</dt><dd>the scene being left and the one arriving, with their palettes and the wipe between them</dd>
         </dl>
         <p>A shader written as <code>mainImage()</code> with no <code>#version</code> runs as a Shadertoy shader: <code>iTime</code>, <code>iResolution</code>, <code>iMouse</code>, <code>iFrame</code>, <code>iDate</code>, <code>iChannel0</code> (audio) and <code>iChannel1</code> (previous frame) are provided.</p>
+        <h3>About</h3>
+        <p>Made by Jonas Kjeldmand Jensen. MIT licensed, <a href="https://github.com/QC20/hallucinatory-phantasmagoria" target="_blank" rel="noopener noreferrer">source on GitHub</a>.</p>
+        <p><strong>Privacy.</strong> No analytics, no cookies, no third-party requests. Your shader edits and preferences stay in this browser's local storage. The microphone, if you switch it on, is analysed on your device and never recorded or sent anywhere.</p>
+        <p><strong>Light and motion.</strong> The piece pulses and shimmers. Calm mode (<kbd>Z</kbd>) slows it to 40%, and it starts that way if your system asks for reduced motion.</p>
       </section>
     </div>
   </dialog>
 
-  <noscript><p class="fatal">This experience needs JavaScript and WebGL2.</p></noscript>
+  <noscript>
+    <div class="fatal" role="alert">
+      <h1>Hallucinatory Phantasmagoria</h1>
+      <p>This experience needs JavaScript and WebGL2.</p>
+      <img src="assets/preview.jpg" width="640" height="336" alt="A still from the piece: a glowing, spiralling tunnel of iridescent tiles.">
+    </div>
+  </noscript>
 
-  <script src="src/javascript/share.js"></script>
-  <script src="src/javascript/media.js"></script>
-  <script src="src/javascript/script.js"></script>
+  <script type="module" src="src/javascript/script.js"></script>
 </body>
 </html>

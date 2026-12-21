@@ -1,0 +1,46 @@
+name: Deploy to GitHub Pages
+
+# One-time setup: Settings → Pages → Build and deployment → Source: GitHub Actions.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Unit tests
+        run: npm test
+      - name: Repository checks
+        run: npm run check
+      - name: Configure Pages
+        id: pages
+        uses: actions/configure-pages@v5
+      - name: Build for the Pages URL
+        run: node scripts/build.mjs --url "${{ steps.pages.outputs.base_url }}"
+      - name: Check the built site
+        run: node scripts/check.mjs dist
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

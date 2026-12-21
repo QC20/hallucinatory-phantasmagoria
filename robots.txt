@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://qc20.github.io/hallucinatory-phantasmagoria/sitemap.xml

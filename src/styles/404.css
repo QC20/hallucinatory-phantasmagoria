@@ -1,0 +1,58 @@
+/* The 404 page is served for any missing path, so it cannot rely on relative URLs: the build rewrites the absolute ones. */
+:root {
+  color-scheme: dark;
+}
+
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  padding: 2rem;
+  box-sizing: border-box;
+  background: radial-gradient(circle at 50% 40%, #1a1030, #000 70%);
+  color: #f4f6fa;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  text-align: center;
+}
+
+main {
+  max-width: 30rem;
+}
+
+p.code {
+  margin: 0;
+  font: 600 0.75rem/1 ui-monospace, Menlo, Consolas, monospace;
+  letter-spacing: 0.3em;
+  color: #aef;
+}
+
+h1 {
+  margin: 0.75rem 0 1rem;
+  font: 300 clamp(1.8rem, 6vw, 2.6rem) / 1.15 ui-serif, 'Iowan Old Style', Georgia, serif;
+}
+
+p {
+  margin: 0 0 1.5rem;
+  line-height: 1.6;
+  color: rgb(244 246 250 / 0.72);
+}
+
+a {
+  display: inline-block;
+  padding: 0.75rem 1.25rem;
+  border-radius: 10px;
+  background: #aef;
+  color: #05080c;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+a:hover {
+  background: #d4f6ff;
+}
+
+a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}

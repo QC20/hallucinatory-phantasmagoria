@@ -1,0 +1,13 @@
+# build output and tooling
+dist/
+node_modules/
+*.log
+.env
+.env.*
+
+# operating system and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

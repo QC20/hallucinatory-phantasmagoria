@@ -10,7 +10,7 @@
  *                    same layout Shadertoy uses (Shady, Shader Sandbox, twigl).
  */
 
-function compositeFrame(source, target, ctx = target.getContext('2d')) {
+export function compositeFrame(source, target, ctx = target.getContext('2d')) {
   const { width, height } = target
   ctx.globalCompositeOperation = 'source-over'
   ctx.fillStyle = '#000'
@@ -18,7 +18,7 @@ function compositeFrame(source, target, ctx = target.getContext('2d')) {
   ctx.drawImage(source, 0, 0, width, height)
 }
 
-function downloadBlob(blob, filename) {
+export function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
@@ -29,13 +29,13 @@ function downloadBlob(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 10000)
 }
 
-function timestamp() {
+export function timestamp() {
   const d = new Date()
   const p = (n) => String(n).padStart(2, '0')
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`
 }
 
-class Recorder {
+export class Recorder {
   static get supported() {
     return (
       typeof MediaRecorder === 'function' &&
@@ -111,7 +111,7 @@ class Recorder {
   }
 }
 
-class AudioInput {
+export class AudioInput {
   static get supported() {
     return !!(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
   }
